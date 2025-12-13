@@ -7,6 +7,7 @@ import com.tms.ecommerce.order.entity.Order;
 import org.springframework.security.core.Authentication;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,10 +16,11 @@ public class CheckoutController {
     @Autowired
     private CheckoutService checkoutService;
 
+    @PreAuthorize("hasAuthority('CHECKOUT_COMPLETE')")
     @PostMapping("/{orderId}")
     public ResponseEntity<CheckoutDTO> checkout(@PathVariable Long orderId,
-                                                @RequestParam String paymentMethod,
-                                                Authentication authentication) {
+            @RequestParam String paymentMethod,
+            Authentication authentication) {
         // Get logged-in user from authentication principal
         User user = (User) authentication.getPrincipal();
         Order order = new Order();
@@ -27,6 +29,7 @@ public class CheckoutController {
         return ResponseEntity.ok(dto);
     }
 
+    @PreAuthorize("hasAuthority('ORDER_READ')")
     @GetMapping("/order/{orderId}")
     public ResponseEntity<CheckoutDTO> getCheckoutByOrder(@PathVariable Long orderId) {
         Order order = new Order();
@@ -35,6 +38,7 @@ public class CheckoutController {
         return ResponseEntity.ok(dto);
     }
 
+    @PreAuthorize("hasAuthority('ORDER_READ')")
     @GetMapping("/user/{userId}/latest")
     public ResponseEntity<CheckoutDTO> getLatestCheckoutForUser(@PathVariable String userId) {
         User user = new User();

@@ -16,7 +16,8 @@ public class UserDTO {
     private String firstName;
     private String lastName;
     private String email;
-    private UserRole role;
+    private UserRole role; // Deprecated - kept for backward compatibility
+    private java.util.List<RoleDTO> roles; // New RBAC roles
     private boolean enabled;
     private String groupId;
     private String groupName;
@@ -27,8 +28,19 @@ public class UserDTO {
     private java.util.List<String> groupNames;
 
     // getters and setters for new fields
-    public java.util.List<String> getGroupIds() { return groupIds; }
-    public void setGroupIds(java.util.List<String> groupIds) { this.groupIds = groupIds; }
-    public java.util.List<String> getGroupNames() { return groupNames; }
-    public void setGroupNames(java.util.List<String> groupNames) { this.groupNames = groupNames; }
+    public java.util.List<String> getGroupIds() {
+        return groupIds;
+    }
+
+    public void setGroupIds(java.util.List<String> groupIds) {
+        this.groupIds = groupIds;
+    }
+
+    public java.util.List<String> getGroupNames() {
+        return groupNames;
+    }
+
+    public void setGroupNames(java.util.List<String> groupNames) {
+        this.groupNames = groupNames;
+    }
 }

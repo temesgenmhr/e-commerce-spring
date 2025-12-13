@@ -39,4 +39,4 @@ application:
       expiration: 86400000
       refresh-token-expiration: 604800000 # 7 days in milliseconds
     cors:
-      allowed-origins: http://localhost:3000
+      allowed-origins: http://localhost:4200

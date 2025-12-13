@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.*;
@@ -28,7 +29,6 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-
 import javax.security.auth.Subject;
 
 @Getter
@@ -43,8 +43,10 @@ public class User implements UserDetails, Principal {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
-    /* @Column(nullable = false)
-     private String name;*/
+    /*
+     * @Column(nullable = false)
+     * private String name;
+     */
     @Column(nullable = false)
     private String firstName;
     @Column(nullable = false)
@@ -53,16 +55,21 @@ public class User implements UserDetails, Principal {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @Deprecated
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private UserRole role; // ADMIN, CUSTOMER
+    @Column(name = "role", nullable = true) // Keep as 'role' to match existing DB schema
+    private UserRole role; // ADMIN, CUSTOMER - Kept for backward compatibility
+
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
+    @Builder.Default
+    private Set<Role> roles = new java.util.HashSet<>();
 
     @Column(nullable = false)
     private String password; // BCrypt encoded
 
     private boolean accountLocked;
     private boolean enabled;
-
 
     @CreationTimestamp
     private LocalDateTime createdAt;
@@ -80,16 +87,56 @@ public class User implements UserDetails, Principal {
         return Principal.super.implies(subject);
     }
 
-
-    /* public Collection<? extends GrantedAuthority> getAuthorities() {
-         return java.util.Collections.singletonList(new SimpleGrantedAuthority(role.name()));
-     }
- */
+    /*
+     * public Collection<? extends GrantedAuthority> getAuthorities() {
+     * return java.util.Collections.singletonList(new
+     * SimpleGrantedAuthority(role.name()));
+     * }
+     */
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return Collections.singletonList(
-                new SimpleGrantedAuthority("ROLE_" + role.name())
-        );
+        // Collect authorities from all assigned roles
+        java.util.Set<GrantedAuthority> authorities = new java.util.HashSet<>();
+
+        // Add role-based authorities (ROLE_ADMIN, ROLE_CUSTOMER, etc.)
+        for (Role role : roles) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getName()));
+
+            // Add permission-based authorities from each role
+            for (Permission permission : role.getPermissions()) {
+                authorities.add(new SimpleGrantedAuthority(permission.getName().name()));
+            }
+        }
+
+        // Backward compatibility: if user has legacy role but no new roles, use legacy
+        // role
+        if (authorities.isEmpty() && role != null) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.name()));
+        }
+
+        return authorities;
+    }
+
+    /**
+     * Add a role to this user
+     */
+    public void addRole(Role role) {
+        this.roles.add(role);
+    }
+
+    /**
+     * Remove a role from this user
+     */
+    public void removeRole(Role role) {
+        this.roles.remove(role);
+    }
+
+    /**
+     * Check if user has a specific role by name
+     */
+    public boolean hasRole(String roleName) {
+        return roles.stream()
+                .anyMatch(role -> role.getName().equals(roleName));
     }
 
     @Override
@@ -104,7 +151,7 @@ public class User implements UserDetails, Principal {
 
     @Override
     public boolean isAccountNonLocked() {
-        return accountLocked;
+        return !accountLocked;
     }
 
     @Override
@@ -117,7 +164,7 @@ public class User implements UserDetails, Principal {
         return enabled;
     }
 
-    //implement get fullname
+    // implement get fullname
     public String getFullName() {
         return firstName + " " + lastName;
     }

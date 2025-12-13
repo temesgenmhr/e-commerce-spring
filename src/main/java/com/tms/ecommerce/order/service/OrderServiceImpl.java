@@ -12,7 +12,6 @@ import com.tms.ecommerce.order.repository.OrderRepository;
 import com.tms.ecommerce.order.repository.OrderItemRepository;
 import com.tms.ecommerce.product.Product;
 import com.tms.ecommerce.product.ProductRepository;
-import com.tms.ecommerce.exception.ProductNotFoundException;
 import com.tms.ecommerce.exception.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -41,8 +40,10 @@ public class OrderServiceImpl implements OrderService {
         Cart cart = cartRepository.findByUser(user).orElseThrow(() -> new ValidationException("Cart not found"));
         List<CartItem> cartItems = new ArrayList<>();
         for (Long cartItemId : request.getCartItemIds()) {
-            Optional<CartItem> cartItemOpt = cart.getItems().stream().filter(i -> i.getId().equals(cartItemId)).findFirst();
-            if (cartItemOpt.isEmpty()) throw new ValidationException("Cart item not found: " + cartItemId);
+            Optional<CartItem> cartItemOpt = cart.getItems().stream().filter(i -> i.getId().equals(cartItemId))
+                    .findFirst();
+            if (cartItemOpt.isEmpty())
+                throw new ValidationException("Cart item not found: " + cartItemId);
             cartItems.add(cartItemOpt.get());
         }
         Order order = new Order();
@@ -79,14 +80,16 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public OrderDTO getOrderByUuid(String orderUuid) {
-        Order order = orderRepository.findByOrderUuid(orderUuid).orElseThrow(() -> new ValidationException("Order not found"));
+        Order order = orderRepository.findByOrderUuid(orderUuid)
+                .orElseThrow(() -> new ValidationException("Order not found"));
         return toOrderDTO(order);
     }
 
     @Override
     @Transactional
     public OrderDTO updateOrderStatus(String orderUuid, String status) {
-        Order order = orderRepository.findByOrderUuid(orderUuid).orElseThrow(() -> new ValidationException("Order not found"));
+        Order order = orderRepository.findByOrderUuid(orderUuid)
+                .orElseThrow(() -> new ValidationException("Order not found"));
         order.setStatus(OrderStatus.valueOf(status));
         orderRepository.save(order);
         return toOrderDTO(order);
@@ -95,7 +98,8 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public void cancelOrder(String orderUuid) {
-        Order order = orderRepository.findByOrderUuid(orderUuid).orElseThrow(() -> new ValidationException("Order not found"));
+        Order order = orderRepository.findByOrderUuid(orderUuid)
+                .orElseThrow(() -> new ValidationException("Order not found"));
         order.setStatus(OrderStatus.CANCELLED);
         orderRepository.save(order);
         // Optionally restock products
@@ -107,11 +111,9 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
-    public OrderDTO getOrderHistory(User user) {
+    public List<OrderDTO> getOrderHistory(User user) {
         List<Order> orders = orderRepository.findByUser(user);
-        // For simplicity, return the most recent order
-        if (orders.isEmpty()) throw new ValidationException("No orders found");
-        return toOrderDTO(orders.get(orders.size() - 1));
+        return orders.stream().map(this::toOrderDTO).toList();
     }
 
     private OrderDTO toOrderDTO(Order order) {
@@ -130,6 +132,7 @@ public class OrderServiceImpl implements OrderService {
             itemDTO.setProductName(item.getProduct().getName());
             itemDTO.setQuantity(item.getQuantity());
             itemDTO.setPrice(item.getPrice());
+            itemDTO.setProductImage(item.getProduct().getImageUrl());
             itemDTOs.add(itemDTO);
         }
         dto.setItems(itemDTOs);

@@ -1,7 +1,8 @@
-    package com.tms.ecommerce.product;
+package com.tms.ecommerce.product;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -23,6 +24,8 @@ import org.springframework.data.domain.Pageable;
 public class ProductController {
     @Autowired
     private ProductService productService;
+
+    @PreAuthorize("hasAuthority('PRODUCT_READ')")
     @GetMapping("/search")
     public Page<ProductResponse> searchProducts(
             @RequestParam(required = false) String name,
@@ -36,6 +39,7 @@ public class ProductController {
         return productService.searchProducts(name, category, minPrice, maxPrice, page, size, sortBy, sortDir);
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_READ')")
     @GetMapping
     public Page<ProductResponse> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
@@ -44,6 +48,7 @@ public class ProductController {
         return productService.getAllProducts(pageable);
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_READ')")
     @GetMapping("/{id}")
     public ResponseEntity<ProductResponse> getProductById(@PathVariable Long id) {
         return productService.getProductById(id)
@@ -51,30 +56,36 @@ public class ProductController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
     @PostMapping
     public ResponseEntity<ProductResponse> addProduct(@RequestBody ProductRequest productRequest) {
         ProductResponse created = productService.addProduct(productRequest);
         return ResponseEntity.ok(created);
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_UPDATE')")
     @PutMapping("/{id}")
-    public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long id, @RequestBody ProductRequest productRequest) {
+    public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long id,
+            @RequestBody ProductRequest productRequest) {
         ProductResponse updated = productService.updateProduct(id, productRequest);
         return ResponseEntity.ok(updated);
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_UPDATE')")
     @PatchMapping("/{id}/deactivate")
     public ResponseEntity<Void> deactivateProduct(@PathVariable Long id) {
         productService.deactivateProduct(id);
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
         productService.deleteProduct(id);
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
     @PostMapping("/upload-image")
     public ResponseEntity<String> uploadImage(@RequestParam("file") MultipartFile file) {
         try {

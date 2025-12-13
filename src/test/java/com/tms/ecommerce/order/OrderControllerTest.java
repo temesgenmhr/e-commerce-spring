@@ -112,9 +112,9 @@ class OrderControllerTest {
         orderDTO.setStatus(OrderStatus.PENDING);
         Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
         when(authentication.getPrincipal()).thenReturn(user);
-        when(orderService.getOrderHistory(any(User.class))).thenReturn(orderDTO);
+        when(orderService.getOrderHistory(any(User.class))).thenReturn(Collections.singletonList(orderDTO));
         mockMvc.perform(get("/api/v1/orders/history").principal(authentication))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.orderUuid").value("order-uuid"));
+                .andExpect(jsonPath("$[0].orderUuid").value("order-uuid"));
     }
 }

@@ -26,19 +26,25 @@ public class CartServiceImpl implements CartService {
     private CartItemRepository cartItemRepository;
     @Autowired
     private ProductRepository productRepository;
+    @Autowired
+    private com.tms.ecommerce.auth.repository.UserRepository userRepository;
 
     @Override
+    @Transactional
     public CartDTO getCartByUser(User user) {
-        Cart cart = cartRepository.findByUser(user).orElseGet(() -> createCart(user));
+        User managedUser = userRepository.findById(user.getId())
+                .orElseThrow(() -> new ValidationException("User not found with ID: " + user.getId()));
+        Cart cart = cartRepository.findByUser(managedUser).orElseGet(() -> createCart(managedUser));
         return toCartDTO(cart);
     }
 
     @Override
     @Transactional
     public CartDTO addItemToCart(User user, AddCartItemRequest request) {
-        Cart cart = cartRepository.findByUser(user).orElseGet(() -> createCart(user));
+        User managedUser = userRepository.findById(user.getId()).orElse(user);
+        Cart cart = cartRepository.findByUser(managedUser).orElseGet(() -> createCart(managedUser));
         Product product = productRepository.findById(request.getProductId())
-            .orElseThrow(() -> new ProductNotFoundException("Product not found"));
+                .orElseThrow(() -> new ProductNotFoundException("Product not found"));
         if (product.getStockQuantity() < request.getQuantity()) {
             throw new ValidationException("Insufficient stock");
         }
@@ -111,7 +117,9 @@ public class CartServiceImpl implements CartService {
     private CartDTO toCartDTO(Cart cart) {
         CartDTO dto = new CartDTO();
         dto.setId(cart.getId());
-        // CartDTO expects Long userId, but User.id is String. You may want to update CartDTO to String userId, but for now, set as null or handle conversion if possible.
+        // CartDTO expects Long userId, but User.id is String. You may want to update
+        // CartDTO to String userId, but for now, set as null or handle conversion if
+        // possible.
         dto.setUserId(null); // Or update CartDTO to String userId and set cart.getUser().getId()
         List<CartItemDTO> itemDTOs = new ArrayList<>();
         double total = 0;
@@ -123,6 +131,7 @@ public class CartServiceImpl implements CartService {
             itemDTO.setQuantity(item.getQuantity());
             itemDTO.setPrice(item.getProduct().getPrice().doubleValue());
             itemDTO.setLowStockWarning(item.getProduct().getStockQuantity() <= 5);
+            itemDTO.setProductImage(item.getProduct().getImageUrl());
             total += item.getProduct().getPrice().doubleValue() * item.getQuantity();
             itemDTOs.add(itemDTO);
         }

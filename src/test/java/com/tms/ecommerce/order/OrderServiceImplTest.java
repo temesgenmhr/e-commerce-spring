@@ -149,7 +149,8 @@ class OrderServiceImplTest {
         order.setTotalAmount(200);
         order.setItems(new ArrayList<>());
         when(orderRepository.findByUser(user)).thenReturn(List.of(order));
-        OrderDTO result = orderService.getOrderHistory(user);
-        assertEquals("order-uuid", result.getOrderUuid());
+        List<OrderDTO> result = orderService.getOrderHistory(user);
+        assertEquals(1, result.size());
+        assertEquals("order-uuid", result.get(0).getOrderUuid());
     }
 }
